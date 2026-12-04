@@ -7,6 +7,7 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"com.urntt.airjump.gametest.AirJumpLogicGameTest",
+			"com.urntt.airjump.gametest.AirJumpConfigScreenGameTest",
 			"com.urntt.airjump.gametest.AirJumpClientGameTest",
 			"com.urntt.airjump.gametest.AirJumpMultiplayerGameTest"
 		]

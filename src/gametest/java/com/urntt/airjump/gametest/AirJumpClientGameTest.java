@@ -1,5 +1,6 @@
 package com.urntt.airjump.gametest;
 
+import static com.urntt.airjump.gametest.GameTestSupport.LOGGER;
 import static com.urntt.airjump.gametest.GameTestSupport.bindKey;
 import static com.urntt.airjump.gametest.GameTestSupport.check;
 import static com.urntt.airjump.gametest.GameTestSupport.checkJumps;
@@ -14,11 +15,11 @@ import static com.urntt.airjump.gametest.GameTestSupport.unbindKey;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.urntt.airjump.AirJumpClient;
+import com.urntt.airjump.compat.OneConfigBridge;
 import com.urntt.airjump.config.AirJumpConfigScreen;
-import com.urntt.airjump.config.MultiplayerMode;
-import com.urntt.airjump.config.ServerListScreen;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
+import com.urntt.airjump.config.AirJumpValues;
+import com.urntt.airjump.config.ConfigMode;
+import com.urntt.airjump.config.SceneRules;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -27,7 +28,8 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 
 /**
- * Checks air jumps, the toggle key, the reset on world exit, and the settings screens in singleplayer worlds.
+ * Checks air jumps, the toggle key in each configuration mode, the settings key, and the reset on world exit in
+ * singleplayer worlds.
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class AirJumpClientGameTest implements FabricClientGameTest {
@@ -44,11 +46,12 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> modifierKey.isDefault()), "the modifier key should be bound to its default");
 
 		configure(context, config -> {
-			config.setEnabled(true);
+			config.setMode(ConfigMode.CUSTOM);
 			config.setSingleplayerDefault(true);
 			config.setResetOnWorldExit(false);
 			config.setResetOnGameExit(false);
 		});
+		check(!isEnabled(context), "air jumps should be off on a fresh installation");
 		KeyMapping toggleKey = bindKey(context, AirJumpClient.TOGGLE_KEY_NAME, "key.keyboard.j");
 		KeyMapping openSettingsKey = bindKey(context, AirJumpClient.OPEN_SETTINGS_KEY_NAME, "key.keyboard.k");
 
@@ -57,13 +60,20 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 			prepareWorld(context, singleplayer.getServer());
 
 			double jumpHeight = jump(context, null, 0);
-			GameTestSupport.LOGGER.info("Height of a single vanilla jump: {}", jumpHeight);
+			LOGGER.info("Height of a single vanilla jump: {}", jumpHeight);
 			check(jumpHeight > 0, "the player should leave the ground when jumping");
+			checkJumps("pressing jump in mid-air with the modifier key held before turning air jumps on", jumpHeight,
+					jump(context, modifierKey, 1), 1);
+
+			context.getInput().pressKey(toggleKey);
+			context.waitTick();
+			check(isEnabled(context), "toggle key should turn air jumps on");
+			check(loadSavedConfig().isEnabled(), "enabled state should be saved to the config file");
 			checkAirJumps(context, modifierKey, jumpHeight);
 
 			context.getInput().pressKey(toggleKey);
 			context.waitTick();
-			check(!isEnabled(context), "toggle key should disable air jumps");
+			check(!isEnabled(context), "toggle key should turn air jumps off");
 			check(!loadSavedConfig().isEnabled(), "disabled state should be saved to the config file");
 			context.takeScreenshot("airjump-toggled-off");
 			checkJumps("pressing jump in mid-air with the modifier key held while air jumps are off", jumpHeight,
@@ -71,16 +81,18 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 
 			context.getInput().pressKey(toggleKey);
 			context.waitTick();
-			check(isEnabled(context), "toggle key should enable air jumps again");
-			check(loadSavedConfig().isEnabled(), "enabled state should be saved to the config file");
+			check(isEnabled(context), "toggle key should turn air jumps on again");
+			checkOtherModes(context, toggleKey, modifierKey, jumpHeight);
 
-			checkSettingsScreens(context, openSettingsKey);
+			context.getInput().pressKey(openSettingsKey);
+			context.waitForScreen(AirJumpConfigScreen.class);
+			context.setScreen(() -> null);
 
 			// Leave this world disabled to check the reset on world exit below.
 			configure(context, config -> config.setResetOnWorldExit(true));
 			context.getInput().pressKey(toggleKey);
 			context.waitTick();
-			check(!isEnabled(context), "toggle key should disable air jumps before leaving");
+			check(!isEnabled(context), "toggle key should turn air jumps off before leaving");
 		}
 
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
@@ -90,7 +102,7 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 			configure(context, config -> config.setResetOnWorldExit(false));
 			context.getInput().pressKey(toggleKey);
 			context.waitTick();
-			check(!isEnabled(context), "toggle key should disable air jumps before leaving");
+			check(!isEnabled(context), "toggle key should turn air jumps off before leaving");
 		}
 
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
@@ -98,7 +110,10 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 			check(!isEnabled(context), "without reset on world exit the state should carry over");
 		}
 
-		configure(context, config -> config.setEnabled(true));
+		configure(context, config -> {
+			config.setEnabled(AirJumpValues.DEFAULTS.isEnabled());
+			config.setSingleplayerDefault(SceneRules.DEFAULTS.singleplayerDefault());
+		});
 		unbindKey(context, toggleKey);
 		unbindKey(context, openSettingsKey);
 		screenshotKeyBinds(context);
@@ -127,50 +142,43 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
-	 * Opens the settings with the key binding, then takes screenshots of both settings screens in English and in
-	 * Simplified Chinese.
+	 * With air jumps on in custom mode: disabled mode turns them off and makes the toggle key change nothing. In
+	 * OneConfig mode, when OneConfig is installed, OneConfig's toggle applies and the toggle key changes it, leaving
+	 * the custom setting alone.
 	 */
-	private static void checkSettingsScreens(final ClientGameTestContext context, final KeyMapping openSettingsKey) {
-		context.getInput().pressKey(openSettingsKey);
-		context.waitForScreen(AirJumpConfigScreen.class);
-		context.setScreen(() -> null);
-
-		configure(context, config -> {
-			config.setMultiplayerMode(MultiplayerMode.WHITELIST);
-			config.setServers(List.of("mc.example.com", "192.168.1.5"));
-		});
-		// Keep the cursor away from the widgets so no tooltip covers them.
-		context.getInput().setCursorPos(0, 0);
-		takeSettingsScreenshots(context, "en_us");
-		switchLanguage(context, "zh_cn");
-		takeSettingsScreenshots(context, "zh_cn");
-		switchLanguage(context, "en_us");
-
-		configure(context, config -> {
-			config.setMultiplayerMode(MultiplayerMode.DISABLED);
-			config.setServers(List.of());
-		});
-	}
-
-	private static void takeSettingsScreenshots(final ClientGameTestContext context, final String language) {
-		context.setScreen(() -> new AirJumpConfigScreen(null));
-		context.takeScreenshot("airjump-config-screen-" + language);
-		context.getInput().scroll(-20);
+	private static void checkOtherModes(final ClientGameTestContext context, final KeyMapping toggleKey,
+			final KeyMapping modifierKey, final double jumpHeight) {
+		configure(context, config -> config.setMode(ConfigMode.DISABLED));
+		checkJumps("pressing jump in mid-air with the modifier key held in disabled mode", jumpHeight,
+				jump(context, modifierKey, 1), 1);
+		context.getInput().pressKey(toggleKey);
 		context.waitTick();
-		context.takeScreenshot("airjump-config-screen-bottom-" + language);
+		check(isEnabled(context), "the toggle key should change nothing in disabled mode");
+		context.takeScreenshot("airjump-toggle-unavailable");
+		configure(context, config -> config.setMode(ConfigMode.CUSTOM));
 
-		context.setScreen(() -> new ServerListScreen(new AirJumpConfigScreen(null), AirJumpClient.config()));
-		context.takeScreenshot("airjump-server-list-" + language);
-		context.setScreen(() -> null);
+		if (!OneConfigBridge.isAvailable()) {
+			LOGGER.info("OneConfig is not installed, so OneConfig mode is not checked in a world");
+			return;
+		}
+		configure(context, config -> config.setMode(ConfigMode.ONECONFIG));
+		check(!oneConfigEnabled(context), "OneConfig's toggle should be off by default");
+		checkJumps("pressing jump in mid-air with the modifier key held in OneConfig mode with its toggle off",
+				jumpHeight, jump(context, modifierKey, 1), 1);
+		context.getInput().pressKey(toggleKey);
+		context.waitTick();
+		check(oneConfigEnabled(context), "in OneConfig mode the toggle key should turn on OneConfig's toggle");
+		check(isEnabled(context), "in OneConfig mode the toggle key should leave the custom setting alone");
+		checkJumps("pressing jump in mid-air with the modifier key held in OneConfig mode with its toggle on",
+				jumpHeight, jump(context, modifierKey, 1), 2);
+		context.getInput().pressKey(toggleKey);
+		context.waitTick();
+		check(!oneConfigEnabled(context), "in OneConfig mode the toggle key should turn OneConfig's toggle off again");
+		configure(context, config -> config.setMode(ConfigMode.CUSTOM));
 	}
 
-	private static void switchLanguage(final ClientGameTestContext context, final String language) {
-		CompletableFuture<Void> reload = context.computeOnClient(client -> {
-			client.getLanguageManager().setSelected(language);
-			client.options.languageCode = language;
-			return client.reloadResourcePacks();
-		});
-		context.waitFor(client -> reload.isDone() && client.gui.overlay() == null);
+	private static boolean oneConfigEnabled(final ClientGameTestContext context) {
+		return context.computeOnClient(client -> OneConfigBridge.settings().orElseThrow().isEnabled());
 	}
 
 	/** Shows the mod's key binding category, which vanilla lists last, so the screenshot shows its translations. */

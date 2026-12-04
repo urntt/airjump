@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Add a configuration mode as the first button of the configuration screen. **Disabled** turns air jumps off and makes the toggle key change nothing, **Custom** uses the mod's own settings, and **OneConfig** uses the setting in OneConfig.
+- Add optional [OneConfig](https://modrinth.com/mod/oneconfig) support. OneConfig manages whether air jumps are on, off by default, through **Enable** in the menu of the mod's card. It has no defaults, reset rules, or multiplayer settings: once airjump is enabled there, air jumps apply in singleplayer and on every server, and OneConfig profiles take the place of server lists. In OneConfig mode, the toggle key changes OneConfig's setting.
+
+### Changed
+
+- Air jumps are now off until you turn them on, and the singleplayer and server defaults are off too. Configuration files from earlier versions keep their saved values.
+- Until a configuration mode is chosen, OneConfig mode applies when OneConfig is installed, and custom mode otherwise. Settings from earlier versions are kept.
+- The configuration screen shows two settings per row where a section has two, and only lets you change them in custom mode. In the other modes it shows the values that apply.
+- The multiplayer mode setting is now labeled "Multiplayer Mode", next to the new "Mode" button.
+
 ## [1.1.0+26.3] - 2026-10-02
 
 ### Added

@@ -12,6 +12,7 @@ import static com.urntt.airjump.gametest.GameTestSupport.unbindKey;
 
 import com.urntt.airjump.AirJumpClient;
 import com.urntt.airjump.Scene;
+import com.urntt.airjump.config.ConfigMode;
 import com.urntt.airjump.config.MultiplayerMode;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -28,6 +29,7 @@ public final class AirJumpMultiplayerGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(final ClientGameTestContext context) {
 		configure(context, config -> {
+			config.setMode(ConfigMode.CUSTOM);
 			config.setEnabled(true);
 			config.setMultiplayerDefault(true);
 			config.setResetOnWorldExit(false);
