@@ -1,0 +1,53 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1024" height="1024" fill="none"/>
+  <g transform="translate(0 50)">
+    <!-- hair clip: unchanged -->
+    <g transform="translate(600 120) rotate(20 130 58) scale(1.5)">
+    <path d="M28 57
+             C28 49, 28 42, 29 36
+             C31 27, 39 23, 48 27
+             C67 35, 89 43, 105 50
+             C115 54, 115 58, 105 62
+             C89 69, 67 78, 48 86
+             C39 90, 31 86, 29 77
+             C28 70, 28 64, 28 57
+             Z"
+          fill="#ff4fa0"/>
+    <path d="M104 16 L104 69
+             C104 108, 156 108, 156 69
+             L156 16"
+          fill="none"
+          stroke="#ff4fa0"
+          stroke-width="22"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+    <path d="M232 57
+             C232 49, 232 42, 231 36
+             C229 27, 221 23, 212 27
+             C193 35, 171 43, 155 50
+             C145 54, 145 58, 155 62
+             C171 69, 193 78, 212 86
+             C221 90, 229 86, 231 77
+             C232 70, 232 64, 232 57
+             Z"
+          fill="#ff4fa0"/>
+    </g>
+
+    <!-- a figure leaping up and to the right, off a ring of air below its trailing foot -->
+    <g transform="translate(511 547) scale(1.4) translate(-222 -262)"
+       fill="none" stroke="#ff4fa0" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="272" cy="92" r="31" fill="#ff4fa0" stroke="none"/>
+      <!-- torso -->
+      <path d="M262 164 L250 236" stroke-width="62"/>
+      <!-- arms, both swung up -->
+      <path d="M278 166 L320 138 L332 84" stroke-width="32"/>
+      <path d="M246 168 L204 152 L176 112" stroke-width="32"/>
+      <!-- leading leg, knee raised -->
+      <path d="M256 240 L316 230 L304 292" stroke-width="34"/>
+      <!-- trailing leg, pushing off -->
+      <path d="M242 248 L222 302 L190 342" stroke-width="34"/>
+      <!-- the ring of air, a gap below the trailing foot -->
+      <ellipse cx="200" cy="426" rx="104" ry="28" stroke-width="24"/>
+    </g>
+  </g>
+</svg>

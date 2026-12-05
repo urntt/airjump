@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Until a configuration mode is chosen, OneConfig mode applies when OneConfig is installed, and custom mode otherwise. Settings from earlier versions are kept.
 - The configuration screen shows two settings per row where a section has two, and only lets you change them in custom mode. In the other modes it shows the values that apply.
 - The multiplayer mode setting is now labeled "Multiplayer Mode", next to the new "Mode" button.
+- New mod icon: a figure leaping off a ring of air.
 
 ## [1.1.0+26.3] - 2026-10-02
 
