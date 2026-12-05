@@ -1,5 +1,6 @@
 package com.urntt.airjump.compat;
 
+import com.urntt.airjump.AirJumpClient;
 import com.urntt.airjump.config.EditableSettings;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -13,6 +14,18 @@ import org.jspecify.annotations.Nullable;
 public final class OneConfigBridge {
 	/** OneConfig's mod id. */
 	public static final String MOD_ID = "oneconfig";
+
+	/**
+	 * Name of the file OneConfig keeps this mod's settings in. OneConfig keeps its files in the same config directory
+	 * as the mod's own {@code airjump.json} and watches them for changes, so its file needs a name of its own.
+	 */
+	public static final String CONFIG_FILE_NAME = AirJumpClient.MOD_ID + "-oneconfig.json";
+
+	/**
+	 * Id of the main toggle's property in OneConfig's config tree, also its key in OneConfig's file. OneConfig names a
+	 * property after its field, so this matches the name of the toggle's field.
+	 */
+	public static final String ENABLED_PROPERTY = "enabled";
 
 	private static @Nullable Supplier<EditableSettings> settings;
 	private static @Nullable Runnable openOneConfig;

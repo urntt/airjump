@@ -13,6 +13,7 @@ import static com.urntt.airjump.gametest.GameTestSupport.modifierKey;
 import static com.urntt.airjump.gametest.GameTestSupport.prepareWorld;
 import static com.urntt.airjump.gametest.GameTestSupport.unbindKey;
 
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.urntt.airjump.AirJumpClient;
 import com.urntt.airjump.compat.OneConfigBridge;
@@ -20,12 +21,21 @@ import com.urntt.airjump.config.AirJumpConfigScreen;
 import com.urntt.airjump.config.AirJumpValues;
 import com.urntt.airjump.config.ConfigMode;
 import com.urntt.airjump.config.SceneRules;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Checks air jumps, the toggle key in each configuration mode, the settings key, and the reset on world exit in
@@ -37,6 +47,34 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 	private static final int CONSECUTIVE_AIR_JUMPS = 3;
 	/** Mouse button the jump key is bound to while checking air jumps from mouse button events. */
 	private static final String MOUSE_JUMP_KEY = "key.mouse.4";
+
+	/** Ticks OneConfig's mod list gets to finish its opening animation before the screenshot. */
+	private static final int ONECONFIG_OPEN_TICKS = 20;
+	/** Ticks OneConfig gets to save a change to its file. */
+	private static final int ONECONFIG_SAVE_TICKS = 100;
+	/** Smallest value of each colour channel of a white pixel. */
+	private static final int WHITE_MIN = 250;
+	/**
+	 * A pixel belongs to the mod's icon on its OneConfig card when every pixel within this distance is white too. The
+	 * icon is a white square, while the letters on it and the text around it are thinner than that.
+	 */
+	private static final int ICON_CORE_RADIUS = 2;
+	/** Largest difference between the width and the height of the icon found, in pixels. */
+	private static final int ICON_SQUARENESS_TOLERANCE = 2;
+	/** First and last row of the card's name bar sampled, in icon sizes below the icon. */
+	private static final double NAME_BAR_TOP = 0.7;
+	private static final double NAME_BAR_BOTTOM = 1.1;
+	/**
+	 * Distance of the columns of the card's name bar sampled from the icon's center, in icon sizes, on both sides.
+	 * The mod's name in the middle of the bar lies between them.
+	 */
+	private static final double NAME_BAR_INNER = 0.8;
+	private static final double NAME_BAR_OUTER = 1.8;
+	/**
+	 * The name bar counts as blue when its blue channel exceeds its red one by more than this. OneConfig 1.10 draws
+	 * it at about (50, 81, 255) while the mod is enabled and at about (51, 57, 68) otherwise.
+	 */
+	private static final int BLUE_MARGIN = 100;
 
 	@Override
 	public void runTest(final ClientGameTestContext context) {
@@ -171,14 +209,132 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 		check(isEnabled(context), "in OneConfig mode the toggle key should leave the custom setting alone");
 		checkJumps("pressing jump in mid-air with the modifier key held in OneConfig mode with its toggle on",
 				jumpHeight, jump(context, modifierKey, 1), 2);
+		checkOneConfigCard(context, true);
 		context.getInput().pressKey(toggleKey);
 		context.waitTick();
 		check(!oneConfigEnabled(context), "in OneConfig mode the toggle key should turn OneConfig's toggle off again");
+		checkOneConfigCard(context, false);
 		configure(context, config -> config.setMode(ConfigMode.CUSTOM));
 	}
 
 	private static boolean oneConfigEnabled(final ClientGameTestContext context) {
 		return context.computeOnClient(client -> OneConfigBridge.settings().orElseThrow().isEnabled());
+	}
+
+	/**
+	 * Checks that OneConfig shows and saves the state the toggle key set: the name bar of the mod's card in its mod
+	 * list is blue exactly while air jumps are enabled, and OneConfig's file holds the same state.
+	 *
+	 * <p>The card is found and its colour read from a screenshot, so the check depends on how OneConfig draws its mod
+	 * list. If it fails after a OneConfig update, look at the screenshot to tell a changed look from a card that no
+	 * longer follows the toggle.
+	 */
+	private static void checkOneConfigCard(final ClientGameTestContext context, final boolean enabled) {
+		String state = enabled ? "on" : "off";
+		context.runOnClient(client -> OneConfigBridge.openOneConfig());
+		context.waitFor(client -> client.gui.screen() != null);
+		// Keep the cursor off the card, so that no hover effect changes its colours.
+		context.getInput().setCursorPos(0, 0);
+		context.waitTicks(ONECONFIG_OPEN_TICKS);
+		Path screenshot = context.takeScreenshot("airjump-oneconfig-card-" + state);
+		context.setScreen(() -> null);
+
+		int[] color = nameBarColor(screenshot);
+		LOGGER.info("Name bar of the OneConfig card with the toggle {}: rgb({}, {}, {})", state, color[0], color[1], color[2]);
+		boolean blue = color[2] - color[0] > BLUE_MARGIN;
+		check(blue == enabled, "the name bar of the OneConfig card should be " + (enabled ? "blue" : "grey")
+				+ " with the toggle " + state + ", was rgb(" + color[0] + ", " + color[1] + ", " + color[2] + "); see "
+				+ screenshot.getFileName());
+
+		Path file = FabricLoader.getInstance().getConfigDir().resolve(OneConfigBridge.CONFIG_FILE_NAME);
+		Boolean saved = savedOneConfigState(file);
+		for (int tick = 0; !Boolean.valueOf(enabled).equals(saved) && tick < ONECONFIG_SAVE_TICKS; tick++) {
+			context.waitTick();
+			saved = savedOneConfigState(file);
+		}
+		check(Boolean.valueOf(enabled).equals(saved), "OneConfig should save the toggle " + state + " to "
+				+ file.getFileName() + ", but it holds " + saved);
+	}
+
+	/**
+	 * Finds the mod's icon on its OneConfig card in a screenshot of the mod list, and returns the average colour of
+	 * the card's name bar below it, leaving out the mod's name.
+	 */
+	private static int[] nameBarColor(final Path screenshot) {
+		BufferedImage image;
+		try {
+			image = ImageIO.read(screenshot.toFile());
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+
+		int width = image.getWidth();
+		int height = image.getHeight();
+		boolean[][] white = new boolean[height][width];
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				int rgb = image.getRGB(x, y);
+				white[y][x] = (rgb >> 16 & 0xFF) >= WHITE_MIN && (rgb >> 8 & 0xFF) >= WHITE_MIN && (rgb & 0xFF) >= WHITE_MIN;
+			}
+		}
+
+		int minX = width;
+		int minY = height;
+		int maxX = -1;
+		int maxY = -1;
+		for (int y = ICON_CORE_RADIUS; y < height - ICON_CORE_RADIUS; y++) {
+			for (int x = ICON_CORE_RADIUS; x < width - ICON_CORE_RADIUS; x++) {
+				if (isIconCore(white, x, y)) {
+					minX = Math.min(minX, x);
+					minY = Math.min(minY, y);
+					maxX = Math.max(maxX, x);
+					maxY = Math.max(maxY, y);
+				}
+			}
+		}
+		check(maxX >= 0, "the mod's icon was not found on OneConfig's mod list; see " + screenshot.getFileName());
+		int iconWidth = maxX - minX + 1 + 2 * ICON_CORE_RADIUS;
+		int iconSize = maxY - minY + 1 + 2 * ICON_CORE_RADIUS;
+		check(Math.abs(iconWidth - iconSize) <= ICON_SQUARENESS_TOLERANCE, "the white area found on OneConfig's mod list, "
+				+ iconWidth + "x" + iconSize + " pixels at (" + minX + ", " + minY + "), is not the mod's square icon; see "
+				+ screenshot.getFileName());
+
+		int centerX = (minX + maxX) / 2;
+		int bottom = maxY + ICON_CORE_RADIUS;
+		long[] sum = new long[3];
+		int count = 0;
+		for (int y = bottom + (int) Math.round(NAME_BAR_TOP * iconSize); y <= bottom + Math.round(NAME_BAR_BOTTOM * iconSize); y++) {
+			for (int offset = (int) Math.round(NAME_BAR_INNER * iconSize); offset <= Math.round(NAME_BAR_OUTER * iconSize); offset++) {
+				for (int x : new int[] {centerX - offset, centerX + offset}) {
+					int rgb = image.getRGB(x, y);
+					sum[0] += rgb >> 16 & 0xFF;
+					sum[1] += rgb >> 8 & 0xFF;
+					sum[2] += rgb & 0xFF;
+					count++;
+				}
+			}
+		}
+		return new int[] {(int) (sum[0] / count), (int) (sum[1] / count), (int) (sum[2] / count)};
+	}
+
+	private static boolean isIconCore(final boolean[][] white, final int x, final int y) {
+		for (int dy = -ICON_CORE_RADIUS; dy <= ICON_CORE_RADIUS; dy++) {
+			for (int dx = -ICON_CORE_RADIUS; dx <= ICON_CORE_RADIUS; dx++) {
+				if (!white[y + dy][x + dx]) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/** The state saved in OneConfig's file, or {@code null} while the file cannot be read. */
+	private static @Nullable Boolean savedOneConfigState(final Path file) {
+		try (Reader reader = Files.newBufferedReader(file)) {
+			return JsonParser.parseReader(reader).getAsJsonObject().get(OneConfigBridge.ENABLED_PROPERTY).getAsBoolean();
+		} catch (IOException | RuntimeException e) {
+			return null;
+		}
 	}
 
 	/** Shows the mod's key binding category, which vanilla lists last, so the screenshot shows its translations. */

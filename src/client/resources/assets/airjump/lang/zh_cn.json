@@ -12,7 +12,7 @@
 	"options.airjump.mode.custom": "自定义",
 	"options.airjump.mode.custom.description": "使用下面的设置。",
 	"options.airjump.mode.oneconfig": "OneConfig",
-	"options.airjump.mode.oneconfig.description": "设置由 OneConfig 管理，切换快捷键改的也是 OneConfig 里的设置。在 OneConfig 中，空中跳跃默认关闭；在 OneConfig 的模组列表里右键 airjump 的卡片并启用后，在单人和所有服务器上都生效；如需按服务器区分，请使用 OneConfig 的 profile。下面显示 OneConfig 当前生效的值，不能在这里修改。",
+	"options.airjump.mode.oneconfig.description": "设置由 OneConfig 管理，切换快捷键改的也是 OneConfig 里的设置。在 OneConfig 中，空中跳跃默认关闭；在 OneConfig 的模组列表里点击 airjump 卡片的名称栏，或在卡片的右键菜单中启用后，在单人和所有服务器上都生效；如需按服务器区分，请使用 OneConfig 的 profile。下面显示 OneConfig 当前生效的值，不能在这里修改。",
 	"options.airjump.mode.oneconfig.missing": "已选择 OneConfig 模式，但没有安装 OneConfig，所以使用下面的设置。",
 	"options.airjump.open_oneconfig": "在 OneConfig 中打开",
 	"options.airjump.section.current": "当前状态",
