@@ -202,13 +202,14 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 		check(isEnabled(context), "in OneConfig mode the toggle key should leave the custom setting alone");
 		checkJumps("pressing jump in mid-air with the modifier key held in OneConfig mode with its toggle on",
 				jumpHeight, jump(context, modifierKey, 1), 2);
-		Path listOn = screenshotOneConfigList(context, "on");
+		// Check the file before opening OneConfig's screen: closing it saves, which would hide a missing save.
 		checkSavedOneConfigState(context, true);
+		Path listOn = screenshotOneConfigList(context, "on");
 		context.getInput().pressKey(toggleKey);
 		context.waitTick();
 		check(!oneConfigEnabled(context), "in OneConfig mode the toggle key should turn OneConfig's toggle off again");
-		Path listOff = screenshotOneConfigList(context, "off");
 		checkSavedOneConfigState(context, false);
+		Path listOff = screenshotOneConfigList(context, "off");
 		checkNameBarSwitched(listOn, listOff);
 		configure(context, config -> config.setMode(ConfigMode.CUSTOM));
 	}
@@ -229,7 +230,7 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 		return screenshot;
 	}
 
-	/** Checks that OneConfig's file holds the state the toggle key set. */
+	/** Checks that the toggle key saved its state to OneConfig's file. */
 	private static void checkSavedOneConfigState(final ClientGameTestContext context, final boolean enabled) {
 		Path file = FabricLoader.getInstance().getConfigDir().resolve(OneConfigBridge.CONFIG_FILE_NAME);
 		Boolean saved = savedOneConfigState(file);
@@ -237,8 +238,8 @@ public final class AirJumpClientGameTest implements FabricClientGameTest {
 			context.waitTick();
 			saved = savedOneConfigState(file);
 		}
-		check(Boolean.valueOf(enabled).equals(saved), "OneConfig should save the toggle " + (enabled ? "on" : "off")
-				+ " to " + file.getFileName() + ", but it holds " + saved);
+		check(Boolean.valueOf(enabled).equals(saved), "the toggle key should save OneConfig's toggle "
+				+ (enabled ? "on" : "off") + " to " + file.getFileName() + ", but it holds " + saved);
 	}
 
 	/** The state saved in OneConfig's file, or {@code null} while the file cannot be read. */

@@ -37,11 +37,13 @@ public final class AirJumpOneConfig extends Config implements EditableSettings {
 
 	/**
 	 * Sets the toggle through its property rather than the field, because OneConfig's card and menus only follow
-	 * changes made through the property. OneConfig then also saves the change.
+	 * changes made through the property, and saves it: the property does not write OneConfig's file until OneConfig
+	 * next saves for another reason, such as its screen closing.
 	 */
 	@Override
 	public void setEnabled(final boolean enabled) {
 		this.getTree().getProp(OneConfigBridge.ENABLED_PROPERTY).setAs(enabled);
+		this.save();
 	}
 
 	/** OneConfig has no scene rules; its profiles take their place. */

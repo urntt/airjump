@@ -49,7 +49,7 @@ Until you choose a mode, OneConfig mode applies when OneConfig is installed, and
 
 ### Settings
 
-The mod's own settings are saved to `config/airjump.json` as soon as you change them. In OneConfig mode, OneConfig saves its setting itself.
+The mod's own settings are saved to `config/airjump.json` as soon as you change them. In OneConfig mode, OneConfig keeps its setting in `config/airjump-oneconfig.json`, and changes made with the toggle key are saved there right away.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |

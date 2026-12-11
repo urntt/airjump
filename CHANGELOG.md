@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Update to Minecraft 26.4.
 
+### Fixed
+
+- In OneConfig mode, changes made with the toggle key are saved to OneConfig's file right away. Before, they were only saved once OneConfig saved for another reason, such as when its screen was closed.
+
 ## [1.2.0+26.3] - 2026-12-05
 
 ### Added
