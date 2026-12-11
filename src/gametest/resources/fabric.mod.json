@@ -12,6 +12,9 @@
 			"com.urntt.airjump.gametest.AirJumpMultiplayerGameTest"
 		]
 	},
+	"mixins": [
+		"airjump.gametest.mixins.json"
+	],
 	"depends": {
 		"airjump": "*"
 	}

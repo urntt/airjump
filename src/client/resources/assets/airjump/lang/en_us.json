@@ -12,7 +12,7 @@
 	"options.airjump.mode.custom": "Custom",
 	"options.airjump.mode.custom.description": "The settings below apply.",
 	"options.airjump.mode.oneconfig": "OneConfig",
-	"options.airjump.mode.oneconfig.description": "The setting is managed in OneConfig, and the toggle key changes it there. There, air jumps are off until you enable airjump by clicking its card's name bar in OneConfig's mod list, or via its right-click menu, and then apply in singleplayer and on every server; use OneConfig profiles to change the setting for a server. The setting below shows what OneConfig applies and cannot be changed here.",
+	"options.airjump.mode.oneconfig.description": "OneConfig manages the setting, and the toggle key changes it there. Air jumps are off until you click the name bar of airjump's card in OneConfig's mod list, then apply in singleplayer and on every server. Use OneConfig profiles to vary this by server.",
 	"options.airjump.mode.oneconfig.missing": "OneConfig mode is selected, but OneConfig is not installed, so the settings below apply.",
 	"options.airjump.open_oneconfig": "Open in OneConfig",
 	"options.airjump.section.current": "Current State",

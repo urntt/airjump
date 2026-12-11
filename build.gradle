@@ -110,6 +110,15 @@ processClientResources {
 	}
 }
 
+// The game tests carry test-only mixins of their own.
+processGametestResources {
+	inputs.properties resourceProperties
+
+	filesMatching("*.mixins.json") {
+		expand resourceProperties
+	}
+}
+
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = javaVersion
 }

@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - In OneConfig mode, changes made with the toggle key are saved to OneConfig's file right away. Before, they were only saved once OneConfig saved for another reason, such as when its screen was closed.
+- The tooltip of OneConfig mode on the configuration screen no longer runs off the top of the screen in small windows. Its description is shorter.
 
 ## [1.2.0+26.3] - 2026-12-05
 
