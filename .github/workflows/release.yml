@@ -25,6 +25,13 @@ jobs:
       - name: read java version
         id: java
         run: echo "version=$(sed -n 's/^java_version=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
+      # The dependency versions in gradle.properties, for the cache key below. mod_version changes
+      # with every release but downloads nothing, so it is left out: a release commit then restores
+      # the cache of the commit before it instead of downloading everything again.
+      - name: list dependency versions
+        run: |
+          mkdir -p build
+          grep -v '^mod_version=' gradle.properties > build/dependency-versions.properties
       - name: setup jdk
         uses: actions/setup-java@v5
         with:
@@ -35,7 +42,7 @@ jobs:
           cache: 'gradle'
           cache-dependency-path: |
             **/*.gradle*
-            gradle.properties
+            build/dependency-versions.properties
             gradle/wrapper/gradle-wrapper.properties
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
