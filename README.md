@@ -91,7 +91,7 @@ Run them again with OneConfig and its dependencies (Fabric Language Kotlin and P
 ./gradlew runClientGameTest -PoneConfigRuntime=true
 ```
 
-The game tests need a display. On a headless Linux machine, run them under Xvfb. Xvfb offers no sRGB-capable OpenGL visuals, so install Mesa's Vulkan driver (`mesa-vulkan-drivers` on Ubuntu) for the game to fall back to:
+The game tests need a display. On a headless Linux machine, run them under Xvfb with Mesa's Vulkan driver (`mesa-vulkan-drivers` on Ubuntu) installed. Xvfb offers no sRGB-capable OpenGL visuals, so the game renders with Vulkan on Mesa's lavapipe, a CPU device that the game only uses when the system property `renderpearl.vulkan.allowcpudevice` is set. `build.gradle` sets it for the client game test run only:
 
 ```bash
 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest

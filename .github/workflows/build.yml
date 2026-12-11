@@ -22,6 +22,13 @@ jobs:
         with:
           java-version: ${{ steps.java.outputs.version }}
           distribution: 'microsoft'
+          # Cache Gradle's dependencies, shared by the build and release workflows: Maven Central
+          # rate-limits GitHub's runners, so a build that downloads everything again can fail.
+          cache: 'gradle'
+          cache-dependency-path: |
+            **/*.gradle*
+            gradle.properties
+            gradle/wrapper/gradle-wrapper.properties
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build
@@ -31,8 +38,9 @@ jobs:
         with:
           name: Artifacts
           path: build/libs/
-      # Xvfb offers no sRGB-capable OpenGL visuals, so the game falls back to
-      # its Vulkan backend, rendered in software by Mesa's lavapipe driver.
+      # Xvfb offers no sRGB-capable OpenGL visuals, so the game renders with its
+      # Vulkan backend on Mesa's lavapipe driver, a CPU device that build.gradle
+      # allows for the client game test run.
       - name: install headless rendering
         run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers
       - name: run client game tests

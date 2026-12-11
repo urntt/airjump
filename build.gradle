@@ -50,6 +50,13 @@ fabricApi {
 	}
 }
 
+// The game renders with Vulkan before trying OpenGL, and its Vulkan backend skips CPU devices such as Mesa's lavapipe
+// unless this property is set. Allow them only for the client game tests, which run headless under Xvfb, so that a
+// development client does not end up on a CPU device.
+loom.runs.matching { it.name == "clientGameTest" }.configureEach {
+	vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

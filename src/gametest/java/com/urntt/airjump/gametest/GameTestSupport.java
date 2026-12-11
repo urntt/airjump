@@ -113,7 +113,7 @@ final class GameTestSupport {
 	private static void repeatJumpKey(final ClientGameTestContext context) {
 		context.runOnClient(client -> {
 			int scancode = KeyMappingHelper.getBoundKeyOf(client.options.keyJump).getValue();
-			KeyEvent event = new KeyEvent(scancode, SDLKeyboard.SDL_GetKeyFromScancode(scancode, (short) 0, false), 0);
+			KeyEvent event = new KeyEvent(scancode, SDLKeyboard.SDL_GetKeyFromScancode(scancode, (short) 0, false), 0, true);
 			client.keyboardHandler.keyPress(client.getWindow().handle(), InputConstants.REPEAT, event);
 		});
 	}

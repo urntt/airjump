@@ -30,6 +30,13 @@ jobs:
         with:
           java-version: ${{ steps.java.outputs.version }}
           distribution: 'microsoft'
+          # Cache Gradle's dependencies, shared by the build and release workflows: Maven Central
+          # rate-limits GitHub's runners, so a build that downloads everything again can fail.
+          cache: 'gradle'
+          cache-dependency-path: |
+            **/*.gradle*
+            gradle.properties
+            gradle/wrapper/gradle-wrapper.properties
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build

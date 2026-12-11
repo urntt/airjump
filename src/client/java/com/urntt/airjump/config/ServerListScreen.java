@@ -186,12 +186,11 @@ public final class ServerListScreen extends Screen {
 		}
 
 		@Override
-		public void extractContent(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY,
-				final boolean hovered, final float a) {
+		public void extractContent(final GuiGraphicsExtractor graphics, final boolean hovered) {
 			this.addressBox.setPosition(this.getContentX(), this.getContentY());
 			this.removeButton.setPosition(this.getContentRight() - REMOVE_BUTTON_WIDTH, this.getContentY());
-			this.addressBox.extractRenderState(graphics, mouseX, mouseY, a);
-			this.removeButton.extractRenderState(graphics, mouseX, mouseY, a);
+			this.addressBox.extractRenderState(graphics);
+			this.removeButton.extractRenderState(graphics);
 		}
 	}
 }
